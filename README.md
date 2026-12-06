@@ -1,4 +1,48 @@
-# Alex - TechSupport Pro Customer Service Chatbot
+# Alex - TechSupport Pro Customer Service Chatbot (with AI Governance)
+
+Fork of [AjayKannan97/chatbot-with-LM-Studio](https://github.com/AjayKannan97/chatbot-with-LM-Studio).
+Laboratory Work 7: added PII masking, human review, audit log, risk register,
+governance policy and GitHub Actions checks. The original description of the bot is below.
+
+## Step 1. Analysis of the original application
+
+| Question | Original | After changes |
+|---|---|---|
+| How requests are processed | `web_app.py` route `/chat` (and loop in `chat.py`) takes `message` and appends it to the `messages` list | message goes to `SupportAssistant.handle()` from `app/assistant.py` first |
+| Where the AI answer is created | `chat_with_lm_studio()` in `chat.py`, POST to LM Studio `/v1/chat/completions` | same function, called only for masked text and only if no human review is needed |
+| What is sent to the model | system prompt with the whole `context.txt` + full history + original user text (emails, phones, passwords) | system prompt with safety rules + last masked messages inside `<customer_message>` tags |
+| Risks found | raw PII to the model, system prompt asks to use customer name, bot can promise refunds, hardcoded `secret_key`, history in cookie over 4 KB, exception text shown to user, no logs, no tests | 10 risks in `governance/risk-register.csv` |
+
+## What was changed
+
+- `app/privacy.py` - masks passwords, emails, phones, card numbers, IIN
+- `app/human_review.py` - rules for refunds, discounts, cancellations, legal, big amounts; status `PENDING_REVIEW`; ticket queue
+- `app/audit_logger.py` - JSONL audit log with hash chain, no secrets or raw text
+- `app/assistant.py` - connects all checks, adds `[AI-generated]` label
+- `web_app.py`, `chat.py` - use `SupportAssistant`, safety rules in the system prompt, no default secret key, smaller session, generic error message
+- `governance/` - risk register and policy
+- `tests/` - unit tests for each control + integration test for the Flask app
+- `.github/workflows/governance-checks.yml` - runs on every push and pull request
+
+## Run governance checks
+
+```
+pip install -r requirements.txt
+python -m unittest -v
+python -m app.demo
+python scripts/check_governance_artifacts.py
+```
+
+`python -m app.demo` works without LM Studio (offline FAQ model) and shows masking, human
+review, blocked prompt injection and the audit log. `python -m app.demo -i` is interactive mode.
+Logs are written to `logs/audit.jsonl` and `logs/review_queue.json`.
+
+To show that CI fails: in a new branch remove `PHONE` from `DEFAULT_DETECTORS` in
+`app/privacy.py` and push. Step "3. PII protection tests" fails.
+
+---
+
+# Original README
 
 A context-driven customer service chatbot that uses LM Studio to run local LLMs for technical support interactions. Available as both a command-line interface and a modern web application.
 

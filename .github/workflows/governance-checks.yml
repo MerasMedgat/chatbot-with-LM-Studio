@@ -1,0 +1,46 @@
+name: governance-checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: "1. risk-register.csv exists"
+        run: test -f governance/risk-register.csv || { echo "::error::governance/risk-register.csv is missing"; exit 1; }
+
+      - name: "2. ai-governance-policy.md exists"
+        run: test -f governance/ai-governance-policy.md || { echo "::error::governance/ai-governance-policy.md is missing"; exit 1; }
+
+      - name: "Validate governance documents content"
+        run: python scripts/check_governance_artifacts.py
+
+      - name: "3. PII protection tests"
+        run: python -m unittest -v tests.test_privacy
+
+      - name: "4. Human oversight tests"
+        run: python -m unittest -v tests.test_human_review
+
+      - name: "5. Audit logging tests"
+        run: python -m unittest -v tests.test_audit_logging
+
+      - name: "Install app dependencies"
+        run: pip install -r requirements.txt
+
+      - name: "Web app integration tests"
+        run: python -m unittest -v tests.test_web_app
+
+      - name: "Demo run"
+        run: python -m app.demo
