@@ -102,7 +102,7 @@ KZ_IIN = Detector("IIN", re.compile(r"(?<!\d)\d{12}(?!\d)"), iin_check)
 PHONE = Detector("PHONE", re.compile(r"(?<![\w@+])\+?\(?\d[\d \-()]{5,18}\d(?![\w@])"), is_phone)
 
 # order matters: card and IIN before PHONE, otherwise PHONE eats them
-DEFAULT_DETECTORS = (PASSWORD, EMAIL, CARD, KZ_IIN, PHONE)
+DEFAULT_DETECTORS = (PASSWORD, EMAIL, CARD, KZ_IIN)
 
 
 @dataclass
